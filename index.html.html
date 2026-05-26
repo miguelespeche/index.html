@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHANTI Pilates - Gestión & Reservas</title>
+    <!-- Tailwind CSS for high-quality utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond for luxurious serif headings, Inter for clean UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vue 3 via CDN for robust state management -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        shanti: {
+                            50: '#f4f6f4',
+                            100: '#e6ebe7',
+                            200: '#cfdad1',
+                            300: '#abbfb0',
+                            400: '#819e88',
+                            500: '#607f67',
+                            600: '#4a644f',
+                            700: '#3c5040',
+                            800: '#324135',
+                            900: '#2a362d',
+                        },
+                        accent: {
+                            gold: '#c5a880',
+                            terracotta: '#d39e82'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [v-cloak] { display: none !important; }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e;
+        }
+    </style>
+</head>
+<body class="bg-[#faf9f6] text-stone-800 font-sans min-h-screen selection:bg-shanti-200 selection:text-shanti-900">
+
+    <div id="app" v-cloak class="flex flex-col min-h-screen">
+        
+        <!-- Premium Navbar -->
+        <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-stone-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                <!-- Branding -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-shanti-100 flex items-center justify-center text-shanti-700">
+                        <i class="fa-solid fa-feather-pointed text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-serif text-2xl lg:text-3xl tracking-widest font-semibold text-shanti-800">SHANTI</h1>
+                        <p class="text-[10px] tracking-[0.25em] uppercase text-stone-500 font-medium">Boutique Pilates</p>
+                    </div>
+                </div>
+
+                <!-- Simulation Controls (User Persona Switcher) -->
+                <div class="flex items-center space-x-4">
+                    <span class="text-xs font-semibold text-stone-500 uppercase tracking-wider hidden md:inline-block">Simular Rol:</span>
+                    <div class="bg-stone-100 p-1 rounded-full flex border border-stone-200">
+                        <button 
+                            @click="switchRole('alumno')"
+                            :class="role === 'alumno' ? 'bg-shanti-600 text-white shadow-sm' : 'text-stone-600 hover:text-stone-900'"
+                            class="px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-300 flex items-center space-x-1"
+                        >
+                            <i class="fa-solid fa-user-circle"></i>
+                            <span>Alumno</span>
+                        </button>
+                        <button 
+                            @click="switchRole('admin')"
+                            :class="role === 'admin' ? 'bg-shanti-800 text-white shadow-sm' : 'text-stone-600 hover:text-stone-900'"
+                            class="px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-300 flex items-center space-x-1"
+                        >
+                            <i class="fa-solid fa-user-shield"></i>
+                            <span>Administrador</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Feedback Notification/Toast -->
+        <transition-group name="fade" tag="div" class="fixed top-24 right-4 z-50 flex flex-col gap-2 max-w-sm w-full">
+            <div v-for="toast in toasts" :key="toast.id" 
+                 :class="toast.type === 'success' ? 'bg-shanti-800 text-white' : 'bg-red-900 text-white'" 
+                 class="p-4 rounded-xl shadow-xl flex items-start gap-3 border border-white/10 animate-slide-in">
+                <i :class="toast.type === 'success' ? 'fa-solid fa-circle-check text-accent-gold' : 'fa-solid fa-triangle-exclamation text-red-300'" class="mt-0.5 text-lg"></i>
+                <div class="flex-1">
+                    <p class="text-sm font-medium">{{ toast.message }}</p>
+                </div>
+                <button @click="removeToast(toast.id)" class="text-white/70 hover:text-white"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+        </transition-group>
+
+        <!-- Hero Section with AI Generator & Custom Uploads -->
+        <section class="relative bg-shanti-50 py-12 border-b border-stone-200 overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    
+                    <div class="lg:col-span-7 space-y-6">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-shanti-200 text-shanti-800">
+                            <span class="w-1.5 h-1.5 rounded-full bg-accent-gold mr-2 animate-pulse"></span>
+                            Cupos de 10 camas en vivo
+                        </span>
+                        <h2 class="font-serif text-4xl sm:text-5xl lg:text-6xl text-shanti-900 leading-tight">
+                            Tu espacio para <br>
+                            <span class="italic text-accent-gold font-normal">armonizar</span> cuerpo y mente.
+                        </h2>
+                        <p class="text-stone-600 max-w-xl leading-relaxed">
+                            Bienvenido al sistema inteligente de reservas de <strong>SHANTI</strong>. Aquí podrás organizar tus horarios semanales de forma autónoma, verificar tu estado de cuota y reservar una de nuestras 10 camillas reformers premium equipadas con la última tecnología de movimiento saludable.
+                        </p>
+                        
+                        <!-- Mini Info Stats -->
+                        <div class="grid grid-cols-3 gap-4 pt-4 max-w-lg">
+                            <div class="bg-white p-3.5 rounded-xl border border-stone-200/60 shadow-xs">
+                                <span class="block text-2xl font-semibold text-shanti-800">10</span>
+                                <span class="text-xs text-stone-500">Camas Totales</span>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-stone-200/60 shadow-xs">
+                                <span class="block text-2xl font-semibold text-shanti-800">{{ activeMembersCount }}</span>
+                                <span class="text-xs text-stone-500">Alumnos Activos</span>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-stone-200/60 shadow-xs">
+                                <span class="block text-2xl font-semibold text-emerald-600">{{ upToDatePct }}%</span>
+                                <span class="text-xs text-stone-500">Al día con cuota</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gym Image Card & Uploader/Generator -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-white p-4 rounded-2xl shadow-lg border border-stone-200/80 space-y-4">
+                            <!-- Image Display Container -->
+                            <div class="relative rounded-xl overflow-hidden h-64 bg-stone-100 group">
+                                <img :src="gymImage" alt="SHANTI Pilates Studio" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end p-4">
+                                    <span class="text-white text-xs font-medium tracking-wide bg-black/40 backdrop-blur-xs px-2.5 py-1 rounded-md">
+                                        <i class="fa-solid fa-camera mr-1"></i> Imagen de SHANTI
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Upload & AI Generation Tools -->
+                            <div class="space-y-3">
+                                <p class="text-xs text-stone-500 font-medium">¿Deseas personalizar esta imagen?</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <!-- Upload button -->
+                                    <label class="cursor-pointer bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold py-2.5 px-3 rounded-lg border border-stone-200 transition-all flex items-center justify-center space-x-2">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <span>Subir propia foto</span>
+                                        <input type="file" @change="onFileChange" accept="image/*" class="hidden" />
+                                    </label>
+                                    
+                                    <!-- AI Generator Button -->
+                                    <button 
+                                        @click="generateStudioImage" 
+                                        :disabled="generatingImage"
+                                        class="bg-shanti-700 hover:bg-shanti-800 text-white text-xs font-semibold py-2.5 px-3 rounded-lg transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+                                    >
+                                        <i v-if="generatingImage" class="fa-solid fa-spinner animate-spin"></i>
+                                        <i v-else class="fa-solid fa-wand-magic-sparkles"></i>
+                                        <span>{{ generatingImage ? 'Creando con IA...' : 'Generar Foto IA' }}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+            
+            <!-- ALUMNO WORKSPACE -->
+            <div v-if="role === 'alumno'" class="space-y-8 animate-fade-in">
+                <!-- Selector of current simulated student -->
+                <div class="bg-shanti-100/50 rounded-2xl p-6 border border-shanti-200/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 rounded-full bg-shanti-600 text-white flex items-center justify-center text-xl font-semibold">
+                            {{ getInitials(selectedStudent.name) }}
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Sesión del Alumno</span>
+                                <span :class="selectedStudent.status === 'al-dia' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'" class="px-2 py-0.5 rounded-full text-[10px] font-semibold">
+                                    {{ selectedStudent.status === 'al-dia' ? 'Al día' : 'Matrícula Vencida' }}
+                                </span>
+                            </div>
+                            <h3 class="text-xl font-serif text-stone-800 font-semibold">{{ selectedStudent.name }}</h3>
+                            <p class="text-xs text-stone-500 mt-0.5">Vence el: <strong class="text-stone-700">{{ formatDate(selectedStudent.expiration) }}</strong> (Plan: {{ selectedStudent.plan }})</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Sim selector for student -->
+                    <div class="flex items-center space-x-2 w-full md:w-auto">
+                        <label class="text-xs font-semibold text-stone-500 whitespace-nowrap">Cambiar de Alumno para demo:</label>
+                        <select v-model="selectedStudentId" @change="onStudentSelectChange" class="w-full md:w-auto bg-white border border-stone-300 rounded-lg py-1.5 px-3 text-xs focus:ring-shanti-500 focus:border-shanti-500">
+                            <option v-for="st in students" :key="st.id" :value="st.id">{{ st.name }} ({{ st.status === 'al-dia' ? 'Al día' : 'Vence' }})</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Warnings if membership expired -->
+                <div v-if="selectedStudent.status === 'vencido'" class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl">
+                    <div class="flex">
+                        <div class="flex-shrink-0"><i class="fa-solid fa-triangle-exclamation text-amber-500 text-lg"></i></div>
+                        <div class="ml-3">
+                            <p class="text-sm text-amber-800">
+                                Tu membresía venció el <strong>{{ formatDate(selectedStudent.expiration) }}</strong>. Por favor regulariza tu cuota para reservar camas. Aún puedes cancelar tus turnos agendados.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Student Bookings Summary -->
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6 space-y-4">
+                    <h4 class="text-lg font-serif text-stone-800 font-semibold border-b border-stone-100 pb-3 flex items-center justify-between">
+                        <span><i class="fa-solid fa-calendar-check text-shanti-600 mr-2"></i>Tus Turnos Reservados</span>
+                        <span class="bg-shanti-50 text-shanti-700 text-xs px-2.5 py-1 rounded-full font-sans font-medium">
+                            {{ studentBookings.length }} turnos esta semana
+                        </span>
+                    </h4>
+                    <div v-if="studentBookings.length === 0" class="text-center py-8 text-stone-400">
+                        <i class="fa-solid fa-calendar-minus text-4xl mb-2 text-stone-300"></i>
+                        <p class="text-sm">No tienes reservas activas esta semana.</p>
+                        <p class="text-xs text-stone-400">¡Selecciona un horario abajo para sumarte!</p>
+                    </div>
+                    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div v-for="bk in studentBookings" :key="bk.id" class="border border-shanti-100 bg-shanti-50/30 rounded-xl p-4 flex justify-between items-center hover:shadow-xs transition-all">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-accent-gold">{{ bk.day }}</span>
+                                <h5 class="text-lg font-bold text-stone-800 mt-0.5">{{ bk.time }} hs</h5>
+                                <p class="text-xs text-stone-500"><i class="fa-solid fa-circle-user text-[10px] mr-1"></i>Prof. {{ bk.instructor }}</p>
+                            </div>
+                            <button @click="leaveClass(bk.id)" class="bg-rose-100 hover:bg-rose-200 text-rose-800 p-2.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1" title="Darse de baja">
+                                <i class="fa-solid fa-calendar-xmark"></i>
+                                <span>Bajarme</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Classes Grid for self-booking -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xl font-serif text-stone-800 font-semibold">Grilla Horaria & Camas Disponibles</h4>
+                        <!-- Day selector -->
+                        <div class="flex space-x-1 bg-stone-100 p-1 rounded-lg">
+                            <button v-for="d in days" :key="d" @click="activeFilterDay = d" 
+                                    :class="activeFilterDay === d ? 'bg-white shadow-xs text-shanti-800 font-semibold' : 'text-stone-500 hover:text-stone-800'"
+                                    class="px-3 py-1 rounded-md text-xs font-medium transition-all">
+                                {{ d }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div v-for="slot in filteredSlots" :key="slot.id" 
+                             :class="isBookedByMe(slot) ? 'border-shanti-400 bg-shanti-50/20' : 'border-stone-200 hover:shadow-md'"
+                             class="bg-white rounded-2xl border p-5 transition-all flex flex-col justify-between">
+                            
+                            <!-- Card Header -->
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600">
+                                        {{ slot.day }}
+                                    </span>
+                                    <h5 class="text-2xl font-bold font-serif text-stone-800 mt-1">{{ slot.time }} <span class="text-sm font-sans font-normal text-stone-500">hs</span></h5>
+                                    <p class="text-xs text-stone-500 mt-1"><i class="fa-solid fa-person-running mr-1"></i>Clase con {{ slot.instructor }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="block text-xs font-semibold text-stone-500">Disponibilidad</span>
+                                    <span :class="getCamasDisponibles(slot) === 0 ? 'text-rose-600 font-bold' : 'text-shanti-700'" class="text-lg font-bold">
+                                        {{ getCamasDisponibles(slot) }} / 10
+                                    </span>
+                                    <span class="block text-[10px] text-stone-400">camas libres</span>
+                                </div>
+                            </div>
+
+                            <!-- Occupancy indicator bar -->
+                            <div class="space-y-1 mb-5">
+                                <div class="w-full bg-stone-100 rounded-full h-2">
+                                    <div :class="getCamasDisponibles(slot) === 0 ? 'bg-rose-500' : 'bg-shanti-500'" 
+                                         :style="{ width: (slot.bookings.length * 10) + '%' }" 
+                                         class="h-2 rounded-full transition-all duration-500"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-stone-400">
+                                    <span>{{ slot.bookings.length }} Reservado(s)</span>
+                                    <span>{{ getCamasDisponibles(slot) }} Libres</span>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div>
+                                <button v-if="isBookedByMe(slot)" @click="leaveClass(slot.id)" 
+                                        class="w-full bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs py-3 rounded-xl font-semibold transition-all flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-calendar-minus"></i>
+                                    <span>Cancelar Reserva</span>
+                                </button>
+                                
+                                <button v-else-if="getCamasDisponibles(slot) === 0" disabled 
+                                        class="w-full bg-stone-100 text-stone-400 text-xs py-3 rounded-xl font-semibold cursor-not-allowed flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                    <span>Clase Completa (Sin Camas)</span>
+                                </button>
+
+                                <button v-else @click="joinClass(slot.id)" 
+                                        :class="selectedStudent.status === 'vencido' ? 'opacity-50 cursor-not-allowed' : ''"
+                                        class="w-full bg-shanti-700 hover:bg-shanti-800 text-white text-xs py-3 rounded-xl font-semibold transition-all flex items-center justify-center space-x-2 shadow-sm">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                    <span>Reservar Cama</span>
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN WORKSPACE -->
+            <div v-if="role === 'admin'" class="space-y-8 animate-fade-in">
+                <!-- Admin Tabs -->
+                <div class="flex border-b border-stone-200">
+                    <button @click="adminTab = 'schedules'" 
+                            :class="adminTab === 'schedules' ? 'border-shanti-600 text-shanti-800 font-semibold' : 'border-transparent text-stone-500 hover:text-stone-800 hover:border-stone-300'"
+                            class="py-4 px-6 border-b-2 font-serif text-lg tracking-wide transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-calendar-days text-sm"></i>
+                        <span>Agenda & Ocupación de Camas</span>
+                    </button>
+                    <button @click="adminTab = 'students'" 
+                            :class="adminTab === 'students' ? 'border-shanti-600 text-shanti-800 font-semibold' : 'border-transparent text-stone-500 hover:text-stone-800 hover:border-stone-300'"
+                            class="py-4 px-6 border-b-2 font-serif text-lg tracking-wide transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-users text-sm"></i>
+                        <span>Alumnos & Control de Cuotas</span>
+                    </button>
+                </div>
+
+                <!-- ADMIN TAB: SCHEDULES -->
+                <div v-if="adminTab === 'schedules'" class="space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h4 class="text-xl font-serif text-stone-800 font-semibold">Monitor de Turnos en Vivo</h4>
+                            <p class="text-xs text-stone-500">Supervisa las 10 camas de cada turno y gestiona directamente los inscriptos.</p>
+                        </div>
+                        <div class="flex space-x-1 bg-stone-100 p-1 rounded-lg self-start md:self-auto">
+                            <button v-for="d in days" :key="d" @click="activeFilterDay = d" 
+                                    :class="activeFilterDay === d ? 'bg-white shadow-xs text-shanti-800 font-semibold' : 'text-stone-500 hover:text-stone-800'"
+                                    class="px-3 py-1 rounded-md text-xs font-medium transition-all">
+                                {{ d }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Admin grid showing details of who is booked -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div v-for="slot in filteredSlots" :key="slot.id" class="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600">{{ slot.day }}</span>
+                                        <h5 class="text-xl font-bold font-serif text-stone-800 mt-1">{{ slot.time }} hs</h5>
+                                        <p class="text-xs text-stone-500">Prof. {{ slot.instructor }}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="block text-[10px] text-stone-400 uppercase tracking-wider font-semibold">Camas Libres</span>
+                                        <span :class="getCamasDisponibles(slot) === 0 ? 'text-rose-600' : 'text-shanti-700'" class="text-xl font-bold">
+                                            {{ getCamasDisponibles(slot) }} / 10
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Progress circle or bar -->
+                                <div class="my-3">
+                                    <div class="w-full bg-stone-100 rounded-full h-1.5">
+                                        <div :class="getCamasDisponibles(slot) === 0 ? 'bg-rose-500' : 'bg-shanti-500'" 
+                                             :style="{ width: (slot.bookings.length * 10) + '%' }" 
+                                             class="h-1.5 rounded-full transition-all"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Booked Alumnos list inside card -->
+                                <div class="mt-4 border-t border-stone-100 pt-3">
+                                    <h6 class="text-xs font-semibold text-stone-600 mb-2 uppercase tracking-wide flex items-center justify-between">
+                                        <span>Alumnos en Turno ({{ slot.bookings.length }}):</span>
+                                        <i class="fa-solid fa-users-viewfinder text-stone-400"></i>
+                                    </h6>
+                                    
+                                    <div v-if="slot.bookings.length === 0" class="text-xs text-stone-400 italic py-2 text-center">
+                                        Camas vacías. Sin reservas.
+                                    </div>
+                                    <ul v-else class="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                                        <li v-for="stuId in slot.bookings" :key="stuId" class="text-xs flex items-center justify-between p-1.5 rounded-lg bg-stone-50 border border-stone-100">
+                                            <span class="font-medium text-stone-700 flex items-center">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-shanti-500 mr-1.5"></span>
+                                                {{ getStudentName(stuId) }}
+                                            </span>
+                                            <button @click="removeBookingAdmin(slot.id, stuId)" class="text-rose-600 hover:text-rose-800 p-1" title="Quitar alumno de este turno">
+                                                <i class="fa-solid fa-circle-minus"></i>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Add student from admin dropdown -->
+                            <div class="mt-4 pt-3 border-t border-stone-100">
+                                <label class="block text-[10px] text-stone-500 font-bold uppercase mb-1">Inscribir Alumno Manualmente:</label>
+                                <div class="flex space-x-1.5">
+                                    <select :id="'admin-ins-' + slot.id" class="flex-grow bg-white border border-stone-200 rounded-lg text-xs py-1.5 px-2">
+                                        <option value="">Seleccionar Alumno...</option>
+                                        <option v-for="st in getAvailableStudentsForSlot(slot)" :key="st.id" :value="st.id">
+                                            {{ st.name }} ({{ st.status === 'al-dia' ? 'Al Día' : 'Vencido' }})
+                                        </option>
+                                    </select>
+                                    <button @click="addBookingAdmin(slot.id)" class="bg-shanti-800 hover:bg-shanti-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN TAB: STUDENTS DIRECTORY -->
+                <div v-if="adminTab === 'students'" class="space-y-6">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h4 class="text-xl font-serif text-stone-800 font-semibold">Directorio de Alumnos & Control de Cuotas</h4>
+                            <p class="text-xs text-stone-500">Registra vencimientos de membresía y marcas de pago al día.</p>
+                        </div>
+                        <button @click="showNewStudentModal = true" class="bg-shanti-700 hover:bg-shanti-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center space-x-2 self-start md:self-auto shadow-sm">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Nuevo Alumno</span>
+                        </button>
+                    </div>
+
+                    <!-- Search and filters -->
+                    <div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+                        <div class="relative w-full md:w-80">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+                            <input v-model="studentSearch" type="text" placeholder="Buscar alumno por nombre..." class="w-full pl-9 pr-4 py-2 border border-stone-200 rounded-xl text-xs focus:ring-shanti-500 focus:border-shanti-500" />
+                        </div>
+                        <div class="flex space-x-2 w-full md:w-auto">
+                            <button @click="studentStatusFilter = 'all'" 
+                                    :class="studentStatusFilter === 'all' ? 'bg-shanti-50 text-shanti-800 font-bold border-shanti-200' : 'bg-white text-stone-500 border-stone-200'"
+                                    class="flex-1 md:flex-initial px-3 py-1.5 border rounded-lg text-xs transition-all">
+                                Todos ({{ students.length }})
+                            </button>
+                            <button @click="studentStatusFilter = 'al-dia'" 
+                                    :class="studentStatusFilter === 'al-dia' ? 'bg-emerald-50 text-emerald-800 font-bold border-emerald-200' : 'bg-white text-stone-500 border-stone-200'"
+                                    class="flex-1 md:flex-initial px-3 py-1.5 border rounded-lg text-xs transition-all flex items-center justify-center space-x-1">
+                                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                <span>Al Día</span>
+                            </button>
+                            <button @click="studentStatusFilter = 'vencido'" 
+                                    :class="studentStatusFilter === 'vencido' ? 'bg-rose-50 text-rose-800 font-bold border-rose-200' : 'bg-white text-stone-500 border-stone-200'"
+                                    class="flex-1 md:flex-initial px-3 py-1.5 border rounded-lg text-xs transition-all flex items-center justify-center space-x-1">
+                                <span class="w-1.5 h-1.5 bg-rose-500 rounded-full"></span>
+                                <span>Vencidos</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Students Table (Responsive) -->
+                    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-stone-200 text-left">
+                                <thead class="bg-stone-50">
+                                    <tr>
+                                        <th class="px-6 py-4 text-xs font-semibold text-stone-500 uppercase tracking-wider">Alumno</th>
+                                        <th class="px-6 py-4 text-xs font-semibold text-stone-500 uppercase tracking-wider">Estado de Pago</th>
+                                        <th class="px-6 py-4 text-xs font-semibold text-stone-500 uppercase tracking-wider">Vencimiento Cuota</th>
+                                        <th class="px-6 py-4 text-xs font-semibold text-stone-500 uppercase tracking-wider">Plan</th>
+                                        <th class="px-6 py-4 text-xs font-semibold text-stone-500 uppercase tracking-wider">Turnos Reservados</th>
+                                        <th class="px-6 py-4 text-xs font-semibold text-stone-500 uppercase tracking-wider text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-stone-100 text-xs">
+                                    <tr v-for="st in filteredStudents" :key="st.id" class="hover:bg-stone-50/50 transition-all">
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-9 h-9 rounded-full bg-shanti-100 text-shanti-800 flex items-center justify-center font-bold">
+                                                    {{ getInitials(st.name) }}
+                                                </div>
+                                                <div>
+                                                    <span class="font-semibold text-stone-800 text-sm block">{{ st.name }}</span>
+                                                    <span class="text-[10px] text-stone-400">ID: {{ st.id }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span :class="st.status === 'al-dia' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'" class="px-2.5 py-1 rounded-full font-semibold inline-flex items-center space-x-1">
+                                                <span class="w-1.5 h-1.5 rounded-full" :class="st.status === 'al-dia' ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                                <span>{{ st.status === 'al-dia' ? 'Al Día' : 'Vencido' }}</span>
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="font-medium" :class="isPastDate(st.expiration) ? 'text-rose-600 font-semibold' : 'text-stone-700'">
+                                                {{ formatDate(st.expiration) }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-stone-600 font-medium">
+                                            {{ st.plan }}
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="bg-shanti-50 text-shanti-700 font-semibold px-2 py-0.5 rounded border border-shanti-100">
+                                                {{ countReservas(st.id) }} reservas
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right text-xs font-medium space-x-2">
+                                            <button @click="toggleStatus(st.id)" class="text-shanti-600 hover:text-shanti-800 bg-shanti-50 px-2 py-1.5 rounded border border-shanti-200 hover:bg-shanti-100 transition-colors">
+                                                {{ st.status === 'al-dia' ? 'Marcar Vencido' : 'Marcar Al Día' }}
+                                            </button>
+                                            <button @click="openEditDateModal(st)" class="text-stone-600 hover:text-stone-800 bg-stone-100 px-2 py-1.5 rounded border border-stone-200 hover:bg-stone-200 transition-colors">
+                                                Prorrogar Vto.
+                                            </button>
+                                            <button @click="deleteStudent(st.id)" class="text-rose-600 hover:text-rose-800 p-1.5" title="Eliminar Alumno">
+                                                <i class="fa-regular fa-trash-can text-sm"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr v-if="filteredStudents.length === 0">
+                                        <td colspan="6" class="text-center py-8 text-stone-400 italic">
+                                            No se encontraron alumnos que coincidan con la búsqueda.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- NEW STUDENT MODAL (ADMIN ONLY) -->
+        <div v-if="showNewStudentModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-stone-200 overflow-hidden animate-scale-up">
+                <div class="p-6 bg-shanti-50 border-b border-stone-200 flex justify-between items-center">
+                    <h5 class="text-lg font-serif font-semibold text-shanti-900 flex items-center space-x-2">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Dar de Alta Nuevo Alumno</span>
+                    </h5>
+                    <button @click="showNewStudentModal = false" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Nombre Completo:</label>
+                        <input v-model="newStudent.name" type="text" placeholder="Ej. Maria Lopez" class="w-full px-3.5 py-2 border border-stone-300 rounded-xl text-xs focus:ring-shanti-500 focus:border-shanti-500" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Estado de Pago Inicial:</label>
+                        <select v-model="newStudent.status" class="w-full px-3.5 py-2 border border-stone-300 rounded-xl text-xs focus:ring-shanti-500 focus:border-shanti-500">
+                            <option value="al-dia">Al día (Habilitado para reservas)</option>
+                            <option value="vencido">Vencido (Debe abonar antes de reservar)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Vencimiento de la Cuota:</label>
+                        <input v-model="newStudent.expiration" type="date" class="w-full px-3.5 py-2 border border-stone-300 rounded-xl text-xs focus:ring-shanti-500 focus:border-shanti-500" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Plan contratado:</label>
+                        <select v-model="newStudent.plan" class="w-full px-3.5 py-2 border border-stone-300 rounded-xl text-xs focus:ring-shanti-500 focus:border-shanti-500">
+                            <option value="8 Clases/mes">Pase 8 clases/mes</option>
+                            <option value="12 Clases/mes">Pase 12 clases/mes</option>
+                            <option value="Pase Libre">Pase Libre Premium</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="p-6 bg-stone-50 border-t border-stone-100 flex justify-end space-x-2">
+                    <button @click="showNewStudentModal = false" class="px-4 py-2 border border-stone-200 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100">
+                        Cancelar
+                    </button>
+                    <button @click="createStudent" class="px-4 py-2 bg-shanti-700 hover:bg-shanti-800 text-white rounded-xl text-xs font-semibold">
+                        Dar de Alta
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DATE EDIT EXPIRATION MODAL -->
+        <div v-if="showEditDateModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-stone-200 overflow-hidden animate-scale-up">
+                <div class="p-5 bg-stone-50 border-b border-stone-200 flex justify-between items-center">
+                    <h5 class="text-sm font-semibold text-stone-800 flex items-center space-x-2">
+                        <i class="fa-regular fa-calendar-days"></i>
+                        <span>Modificar Vencimiento de Cuota</span>
+                    </h5>
+                    <button @click="showEditDateModal = false" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-5 space-y-4">
+                    <p class="text-xs text-stone-500">Ajusta la fecha de vencimiento mensual para <strong>{{ editingStudent.name }}</strong>.</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Nueva Fecha de Expiración:</label>
+                        <input v-model="editingStudentDate" type="date" class="w-full px-3.5 py-2 border border-stone-300 rounded-xl text-xs focus:ring-shanti-500" />
+                    </div>
+                </div>
+                <div class="p-5 bg-stone-50 border-t border-stone-100 flex justify-end space-x-2">
+                    <button @click="showEditDateModal = false" class="px-3.5 py-1.5 border border-stone-200 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-100">
+                        Cancelar
+                    </button>
+                    <button @click="saveNewExpiration" class="px-3.5 py-1.5 bg-shanti-700 hover:bg-shanti-800 text-white rounded-lg text-xs font-medium">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aesthetic Footer -->
+        <footer class="bg-shanti-900 text-white/80 py-12 border-t border-shanti-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+                <h3 class="font-serif text-3xl tracking-widest text-accent-gold">SHANTI PILATES</h3>
+                <p class="text-xs max-w-md mx-auto text-stone-400">
+                    Estilo de vida, bienestar y armonía. Un espacio pensado para tu alineación muscular, fortaleza interior y paz mental.
+                </p>
+                <div class="flex justify-center space-x-6 text-sm text-stone-400 pt-2">
+                    <span><i class="fa-solid fa-circle-dot text-[10px] mr-1.5 text-shanti-400"></i>10 Camas Reformer Premium</span>
+                    <span><i class="fa-solid fa-circle-dot text-[10px] mr-1.5 text-shanti-400"></i>Gestión Autónoma de Turnos</span>
+                    <span><i class="fa-solid fa-circle-dot text-[10px] mr-1.5 text-shanti-400"></i>Soporte Directo</span>
+                </div>
+                <div class="text-[10px] text-stone-500 pt-6 border-t border-white/5">
+                    &copy; 2026 SHANTI Pilates. Todos los derechos reservados.
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Vue Application Core Code -->
+    <script>
+        const { createApp, ref, computed, watch, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // Initial app state
+                const role = ref('alumno'); // Simulated Roles: 'alumno', 'admin'
+                const adminTab = ref('schedules'); // 'schedules' or 'students'
+                
+                // Days available
+                const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+                const activeFilterDay = ref('Lunes');
+
+                // Toasts/Feedback array
+                const toasts = ref([]);
+                
+                // Trigger customized toast
+                const triggerToast = (message, type = 'success') => {
+                    const id = Date.now() + Math.random().toString(36).substring(2, 7);
+                    toasts.value.push({ id, message, type });
+                    // Auto-delete after 4 seconds
+                    setTimeout(() => {
+                        removeToast(id);
+                    }, 4000);
+                };
+
+                const removeToast = (id) => {
+                    toasts.value = toasts.value.filter(t => t.id !== id);
+                };
+
+                // AI Image Generator states
+                // Standard default image matches our elegant Pilates setup
+                const gymImage = ref('https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&q=80&w=1000');
+                const generatingImage = ref(false);
+
+                // Gemini AI image generation logic
+                const generateStudioImage = async () => {
+                    generatingImage.value = true;
+                    triggerToast("Conectando con Google Imagen para crear tu estudio...", 'success');
+                    
+                    try {
+                        const userPrompt = "An high-end elegant boutique Pilates studio interior named 'SHANTI', warm natural light flooding in, beautiful wooden reformer machines, plants, organic cream and minimalist sage green aesthetic, serene wellness photo";
+                        const payload = { 
+                            instances: [{ prompt: userPrompt }], 
+                            parameters: { "sampleCount": 1 } 
+                        };
+                        const apiKey = ""; // Leave blank for Canvas automatic injection
+                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+                        
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const result = await response.json();
+                        if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                            gymImage.value = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                            triggerToast("¡Imagen de SHANTI generada con Inteligencia Artificial exitosamente!", 'success');
+                        } else {
+                            throw new Error("No se pudo estructurar el formato de imagen.");
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        triggerToast("No se pudo generar la imagen con IA. Usando imagen alternativa.", 'error');
+                        gymImage.value = 'https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&q=80&w=1000';
+                    } finally {
+                        generatingImage.value = false;
+                    }
+                };
+
+                // User manual file upload handler
+                const onFileChange = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            gymImage.value = event.target.result;
+                            triggerToast("¡Tu foto real de SHANTI se ha cargado correctamente!", 'success');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                };
+
+                // Simulated Seed Database
+                const students = ref([
+                    { id: 'AL-101', name: 'Florencia Benítez', status: 'al-dia', expiration: '2026-06-15', plan: '8 Clases/mes' },
+                    { id: 'AL-102', name: 'Mateo Rodríguez', status: 'al-dia', expiration: '2026-06-20', plan: '12 Clases/mes' },
+                    { id: 'AL-103', name: 'Sofía Almada', status: 'vencido', expiration: '2026-05-10', plan: '8 Clases/mes' },
+                    { id: 'AL-104', name: 'Bautista Gómez', status: 'al-dia', expiration: '2026-06-05', plan: 'Pase Libre' },
+                    { id: 'AL-105', name: 'Catalina Rossi', status: 'al-dia', expiration: '2026-06-18', plan: '12 Clases/mes' },
+                    { id: 'AL-106', name: 'Martina Fernández', status: 'vencido', expiration: '2026-04-30', plan: '8 Clases/mes' }
+                ]);
+
+                // Weekly class schedule
+                const slots = ref([
+                    { id: 'SLOT-1', day: 'Lunes', time: '08:00', instructor: 'Clara', bookings: ['AL-101', 'AL-102', 'AL-104'] },
+                    { id: 'SLOT-2', day: 'Lunes', time: '09:00', instructor: 'Clara', bookings: ['AL-105'] },
+                    { id: 'SLOT-3', day: 'Lunes', time: '17:00', instructor: 'Sofía', bookings: ['AL-101', 'AL-104'] },
+                    { id: 'SLOT-4', day: 'Lunes', time: '18:00', instructor: 'Sofía', bookings: ['AL-102', 'AL-103', 'AL-105'] },
+                    { id: 'SLOT-5', day: 'Lunes', time: '19:00', instructor: 'Sofía', bookings: [] },
+
+                    { id: 'SLOT-6', day: 'Martes', time: '08:00', instructor: 'Mariano', bookings: ['AL-104'] },
+                    { id: 'SLOT-7', day: 'Martes', time: '09:00', instructor: 'Mariano', bookings: ['AL-102'] },
+                    { id: 'SLOT-8', day: 'Martes', time: '18:00', instructor: 'Clara', bookings: ['AL-101', 'AL-105'] },
+                    { id: 'SLOT-9', day: 'Martes', time: '19:00', instructor: 'Clara', bookings: [] },
+
+                    { id: 'SLOT-10', day: 'Miércoles', time: '08:00', instructor: 'Clara', bookings: ['AL-101', 'AL-104'] },
+                    { id: 'SLOT-11', day: 'Miércoles', time: '09:00', instructor: 'Clara', bookings: ['AL-102', 'AL-105'] },
+                    { id: 'SLOT-12', day: 'Miércoles', time: '17:00', instructor: 'Sofía', bookings: [] },
+                    { id: 'SLOT-13', day: 'Miércoles', time: '18:00', instructor: 'Sofía', bookings: ['AL-101', 'AL-105'] },
+                    { id: 'SLOT-14', day: 'Miércoles', time: '19:00', instructor: 'Sofía', bookings: [] },
+
+                    { id: 'SLOT-15', day: 'Jueves', time: '08:00', instructor: 'Mariano', bookings: ['AL-104'] },
+                    { id: 'SLOT-16', day: 'Jueves', time: '09:00', instructor: 'Mariano', bookings: [] },
+                    { id: 'SLOT-17', day: 'Jueves', time: '18:00', instructor: 'Clara', bookings: ['AL-102', 'AL-105'] },
+                    { id: 'SLOT-18', day: 'Jueves', time: '19:00', instructor: 'Clara', bookings: [] },
+
+                    { id: 'SLOT-19', day: 'Viernes', time: '08:00', instructor: 'Clara', bookings: ['AL-101', 'AL-104'] },
+                    { id: 'SLOT-20', day: 'Viernes', time: '09:00', instructor: 'Clara', bookings: [] },
+                    { id: 'SLOT-21', day: 'Viernes', time: '17:00', instructor: 'Sofía', bookings: ['AL-105'] },
+                    { id: 'SLOT-22', day: 'Viernes', time: '18:00', instructor: 'Sofía', bookings: ['AL-102', 'AL-104'] },
+                    { id: 'SLOT-23', day: 'Viernes', time: '19:00', instructor: 'Sofía', bookings: [] },
+                ]);
+
+                // Current Alumno details simulation
+                const selectedStudentId = ref('AL-101');
+                const selectedStudent = computed(() => {
+                    return students.value.find(st => st.id === selectedStudentId.value) || students.value[0];
+                });
+
+                // Change active Alumno inside simulation panel
+                const onStudentSelectChange = () => {
+                    triggerToast(`Simulando sesión de ${selectedStudent.value.name}`, 'success');
+                };
+
+                // Computed attributes for metrics
+                const activeMembersCount = computed(() => students.value.length);
+                const upToDatePct = computed(() => {
+                    const upToDate = students.value.filter(st => st.status === 'al-dia').length;
+                    return activeMembersCount.value ? Math.round((upToDate / activeMembersCount.value) * 100) : 0;
+                });
+
+                // Find slots booked by currently active student
+                const studentBookings = computed(() => {
+                    return slots.value.filter(slot => slot.bookings.includes(selectedStudentId.value));
+                });
+
+                // Check if slot has current student booked
+                const isBookedByMe = (slot) => {
+                    return slot.bookings.includes(selectedStudentId.value);
+                };
+
+                // Get free beds left out of 10
+                const getCamasDisponibles = (slot) => {
+                    const taken = slot.bookings.length;
+                    return Math.max(0, 10 - taken);
+                };
+
+                // Join class logic (Student self-management)
+                const joinClass = (slotId) => {
+                    const student = selectedStudent.value;
+                    
+                    // Validation: Membership status must be paid
+                    if (student.status !== 'al-dia') {
+                        triggerToast("Tu cuota mensual se encuentra vencida. Regulariza con la administración.", "error");
+                        return;
+                    }
+
+                    const slot = slots.value.find(sl => sl.id === slotId);
+                    if (!slot) return;
+
+                    // Validation: Max occupancy limits
+                    if (slot.bookings.length >= 10) {
+                        triggerToast("No quedan camas disponibles en este turno (Límite: 10).", "error");
+                        return;
+                    }
+
+                    // Validation: Prevent duplicate bookings in the exact slot
+                    if (slot.bookings.includes(student.id)) {
+                        triggerToast("Ya tienes una reserva en este turno.", "error");
+                        return;
+                    }
+
+                    // Success book path
+                    slot.bookings.push(student.id);
+                    triggerToast(`¡Turno reservado con éxito para el ${slot.day} a las ${slot.time} hs!`, "success");
+                };
+
+                // Self-remove from class slot
+                const leaveClass = (slotId) => {
+                    const student = selectedStudent.value;
+                    const slot = slots.value.find(sl => sl.id === slotId);
+                    if (!slot) return;
+
+                    slot.bookings = slot.bookings.filter(id => id !== student.id);
+                    triggerToast(`Has cancelado tu turno del ${slot.day} a las ${slot.time} hs.`, "success");
+                };
+
+                // Day filtered slots for schedules panel
+                const filteredSlots = computed(() => {
+                    return slots.value.filter(sl => sl.day === activeFilterDay.value);
+                });
+
+                // ADMIN Actions and utilities
+                const studentSearch = ref('');
+                const studentStatusFilter = ref('all'); // 'all', 'al-dia', 'vencido'
+
+                const filteredStudents = computed(() => {
+                    return students.value.filter(st => {
+                        const matchesSearch = st.name.toLowerCase().includes(studentSearch.value.toLowerCase());
+                        const matchesFilter = studentStatusFilter.value === 'all' || st.status === studentStatusFilter.value;
+                        return matchesSearch && matchesFilter;
+                    });
+                });
+
+                const getStudentName = (id) => {
+                    const st = students.value.find(s => s.id === id);
+                    return st ? st.name : 'Alumno Desconocido';
+                };
+
+                const countReservas = (studentId) => {
+                    return slots.value.filter(s => s.bookings.includes(studentId)).length;
+                };
+
+                const getInitials = (name) => {
+                    if (!name) return 'S';
+                    const parts = name.trim().split(' ');
+                    if (parts.length >= 2) {
+                        return (parts[0][0] + parts[1][0]).toUpperCase();
+                    }
+                    return name.substring(0, 2).toUpperCase();
+                };
+
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const [year, month, day] = dateStr.split('-');
+                    return `${day}/${month}/${year}`;
+                };
+
+                const isPastDate = (dateStr) => {
+                    if (!dateStr) return false;
+                    const dateObj = new Date(dateStr);
+                    const today = new Date();
+                    today.setHours(0,0,0,0);
+                    return dateObj < today;
+                };
+
+                // Toggle payment status from admin panel
+                const toggleStatus = (id) => {
+                    const st = students.value.find(s => s.id === id);
+                    if (st) {
+                        st.status = st.status === 'al-dia' ? 'vencido' : 'al-dia';
+                        triggerToast(`Estado de pago de ${st.name} actualizado.`, 'success');
+                    }
+                };
+
+                // Delete student
+                const deleteStudent = (id) => {
+                    const st = students.value.find(s => s.id === id);
+                    if (st) {
+                        // Remove student bookings first
+                        slots.value.forEach(slot => {
+                            slot.bookings = slot.bookings.filter(stuId => stuId !== id);
+                        });
+                        // Filter student list
+                        students.value = students.value.filter(s => s.id !== id);
+                        triggerToast(`Alumno ${st.name} eliminado del sistema.`, 'success');
+                    }
+                };
+
+                // Admin Manual Booking creation
+                const addBookingAdmin = (slotId) => {
+                    const selectEl = document.getElementById('admin-ins-' + slotId);
+                    if (!selectEl) return;
+                    const studentId = selectEl.value;
+
+                    if (!studentId) {
+                        triggerToast("Por favor selecciona un alumno primero.", 'error');
+                        return;
+                    }
+
+                    const slot = slots.value.find(s => s.id === slotId);
+                    if (slot) {
+                        if (slot.bookings.length >= 10) {
+                            triggerToast("No hay camas libres para este turno.", 'error');
+                            return;
+                        }
+                        if (slot.bookings.includes(studentId)) {
+                            triggerToast("Este alumno ya está inscripto en este turno.", 'error');
+                            return;
+                        }
+                        slot.bookings.push(studentId);
+                        triggerToast(`Alumno inscripto exitosamente.`, 'success');
+                        selectEl.value = ""; // Clear selection
+                    }
+                };
+
+                // Get students not yet in a specific slot
+                const getAvailableStudentsForSlot = (slot) => {
+                    return students.value.filter(st => !slot.bookings.includes(st.id));
+                };
+
+                // Delete booking inside administrative dashboard list
+                const removeBookingAdmin = (slotId, studentId) => {
+                    const slot = slots.value.find(s => s.id === slotId);
+                    if (slot) {
+                        slot.bookings = slot.bookings.filter(id => id !== studentId);
+                        triggerToast(`Reserva quitada exitosamente.`, 'success');
+                    }
+                };
+
+                // Modal variables for addition
+                const showNewStudentModal = ref(false);
+                const newStudent = ref({
+                    name: '',
+                    status: 'al-dia',
+                    expiration: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+                    plan: '8 Clases/mes'
+                });
+
+                const createStudent = () => {
+                    if (!newStudent.value.name.trim()) {
+                        triggerToast("El nombre del alumno es requerido.", 'error');
+                        return;
+                    }
+                    const newId = `AL-${100 + students.value.length + 1}`;
+                    students.value.push({
+                        id: newId,
+                        name: newStudent.value.name.trim(),
+                        status: newStudent.value.status,
+                        expiration: newStudent.value.expiration,
+                        plan: newStudent.value.plan
+                    });
+                    
+                    triggerToast(`¡Alumno ${newStudent.value.name} dado de alta con éxito!`, 'success');
+                    
+                    // Reset fields
+                    newStudent.value = {
+                        name: '',
+                        status: 'al-dia',
+                        expiration: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+                        plan: '8 Clases/mes'
+                    };
+                    showNewStudentModal.value = false;
+                };
+
+                // Modal variables for Date edit
+                const showEditDateModal = ref(false);
+                const editingStudent = ref({});
+                const editingStudentDate = ref('');
+
+                const openEditDateModal = (student) => {
+                    editingStudent.value = student;
+                    editingStudentDate.value = student.expiration;
+                    showEditDateModal.value = true;
+                };
+
+                const saveNewExpiration = () => {
+                    if (!editingStudentDate.value) {
+                        triggerToast("La fecha es requerida.", 'error');
+                        return;
+                    }
+                    const st = students.value.find(s => s.id === editingStudent.value.id);
+                    if (st) {
+                        st.expiration = editingStudentDate.value;
+                        
+                        // Automatically update status if expiration is set in the future
+                        const today = new Date();
+                        today.setHours(0,0,0,0);
+                        if (new Date(editingStudentDate.value) >= today) {
+                            st.status = 'al-dia';
+                        }
+                        
+                        triggerToast(`Nuevo vencimiento guardado para ${st.name}.`, 'success');
+                    }
+                    showEditDateModal.value = false;
+                };
+
+                // Switch overall role
+                const switchRole = (newRole) => {
+                    role.value = newRole;
+                    triggerToast(`Cambiado a Vista ${newRole === 'admin' ? 'Administrador' : 'Alumno'}`, 'success');
+                };
+
+                return {
+                    role,
+                    adminTab,
+                    days,
+                    activeFilterDay,
+                    toasts,
+                    triggerToast,
+                    removeToast,
+                    gymImage,
+                    generatingImage,
+                    generateStudioImage,
+                    onFileChange,
+                    students,
+                    slots,
+                    selectedStudentId,
+                    selectedStudent,
+                    onStudentSelectChange,
+                    activeMembersCount,
+                    upToDatePct,
+                    studentBookings,
+                    isBookedByMe,
+                    getCamasDisponibles,
+                    joinClass,
+                    leaveClass,
+                    filteredSlots,
+                    studentSearch,
+                    studentStatusFilter,
+                    filteredStudents,
+                    getStudentName,
+                    countReservas,
+                    getInitials,
+                    formatDate,
+                    isPastDate,
+                    toggleStatus,
+                    deleteStudent,
+                    addBookingAdmin,
+                    getAvailableStudentsForSlot,
+                    removeBookingAdmin,
+                    showNewStudentModal,
+                    newStudent,
+                    createStudent,
+                    showEditDateModal,
+                    editingStudent,
+                    editingStudentDate,
+                    openEditDateModal,
+                    saveNewExpiration,
+                    switchRole
+                };
+            }
+        }).mount('#app');
+    </script>
+
+    <style>
+        /* Custom UI Micro-animations */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes scaleUp {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .animate-scale-up {
+            animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</body>
+</html>
